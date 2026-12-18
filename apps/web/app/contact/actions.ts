@@ -70,13 +70,16 @@ export async function submitContactAction(_state: ContactActionState, formData: 
   try {
     await sendMarketplaceEmail({
       to: env.SUPPORT_EMAIL,
+      replyTo: email,
       subject: `[Marketplace support] ${topic}: ${name}`,
       text: `From: ${name} <${email}>\nTopic: ${topic}\n\n${message}`,
       html: `<p><strong>From:</strong> ${escapeHtml(name)} &lt;${escapeHtml(email)}&gt;</p><p><strong>Topic:</strong> ${escapeHtml(topic)}</p><p>${escapeHtml(message).replace(/\n/g, "<br>")}</p>`,
       tags: [{ name: "category", value: "support" }]
     });
-  } catch {
-    // The row is already saved. A mail failure does not undo the request.
+  } catch (error) {
+    // The row is already saved. Keep the request, but don't claim an email was sent.
+    console.error("Contact form notification email failed", error);
+    return { status: "success", message: `Your message was saved, but we could not notify support by email. Please contact ${env.SUPPORT_EMAIL} directly.` };
   }
   return { status: "success", message: "Your message was saved. Support will reply by email." };
 }

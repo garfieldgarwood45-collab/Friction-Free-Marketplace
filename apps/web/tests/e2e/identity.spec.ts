@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { openPath } from "./navigation";
 
 test("two signed-in users see only their own profile", async ({ browser }) => {
-  const baseURL = "http://127.0.0.1:3001";
+  const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3001";
   const aliceContext = await browser.newContext();
   const bobContext = await browser.newContext();
   await aliceContext.addCookies([{ name: "ffm-e2e-user", value: "alice", url: baseURL }]);

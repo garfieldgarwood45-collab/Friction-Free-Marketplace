@@ -4,24 +4,15 @@ import { AuthForm } from "@/components/forms/auth-form";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { getDevBypassSession } from "@/lib/auth/dev-bypass-session";
 import { getSafeRedirectPath } from "@/lib/auth/protected-routes";
+import { getConfiguredOAuthProviders } from "@/lib/auth/oauth-providers";
 import { createClient } from "@/lib/supabase/server";
-import { publicEnv } from "@/lib/env";
-import { isLiveDatabaseConfigured } from "@/lib/marketplace/demo-mode";
 
 function getSafeNext(next?: string | string[]) {
   const value = Array.isArray(next) ? next[0] : next;
   return getSafeRedirectPath(value, "/dashboard");
 }
 
-function getOAuthProviders(): ("google" | "apple")[] {
-  const configured = (publicEnv.NEXT_PUBLIC_OAUTH_PROVIDERS ?? "")
-    .split(",")
-    .map((value) => value.trim().toLowerCase())
-    .filter((value): value is "google" | "apple" => value === "google" || value === "apple");
-  return configured.length ? configured : isLiveDatabaseConfigured() ? ["google"] : [];
-}
-
-export default async function SignupPage({ searchParams }: { searchParams?: Promise<{ next?: string | string[] }> }) {
+export default async function SignupPage({ searchParams }: { searchParams?: Promise<{ next?: string | string[]; authError?: string }> }) {
   const resolvedSearchParams = await searchParams;
   const next = getSafeNext(resolvedSearchParams?.next);
   const devBypass = await getDevBypassSession();
@@ -35,7 +26,7 @@ export default async function SignupPage({ searchParams }: { searchParams?: Prom
 
   if (user) redirect(next);
 
-  const oauthProviders = getOAuthProviders();
+  const oauthProviders = getConfiguredOAuthProviders();
 
   return (
     <section className="mx-auto grid min-h-[70vh] max-w-6xl place-items-center px-4 py-12 sm:px-6 lg:px-8">
@@ -45,6 +36,11 @@ export default async function SignupPage({ searchParams }: { searchParams?: Prom
           <CardDescription>Start buying, selling, and managing protected marketplace workflows.</CardDescription>
         </CardHeader>
         <CardContent>
+          {resolvedSearchParams?.authError ? (
+            <p className="mb-5 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive" role="alert">
+              {resolvedSearchParams.authError}
+            </p>
+          ) : null}
           <AuthForm mode="signup" next={next} showDevBypass={devBypass.enabled} oauthProviders={oauthProviders} />
           <p className="mt-5 text-center text-sm text-muted-foreground">
             Already have an account? <Link className="font-semibold text-primary" href={`/login?next=${encodeURIComponent(next)}`}>Log in</Link>

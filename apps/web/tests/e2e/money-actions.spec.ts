@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test.describe("money actions", () => {
   test("buyer can confirm release and delivery from the order", async ({ browser }) => {
     const context = await browser.newContext();
-    await context.addCookies([{ name: "ffm-e2e-user", value: "alice", url: "http://127.0.0.1:3001" }]);
+    await context.addCookies([{ name: "ffm-e2e-user", value: "alice", url: process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3001" }]);
     await context.route("**/api/stripe/transactions/**/release", (route) => route.fulfill({ json: { status: "completed" } }));
     await context.route("**/api/stripe/transactions/**/delivered", (route) => route.fulfill({ json: { status: "delivered" } }));
     const page = await context.newPage();
@@ -16,7 +16,7 @@ test.describe("money actions", () => {
 
   test("seller confirms shipment with carrier and tracking", async ({ browser }) => {
     const context = await browser.newContext();
-    await context.addCookies([{ name: "ffm-e2e-user", value: "bob", url: "http://127.0.0.1:3001" }]);
+    await context.addCookies([{ name: "ffm-e2e-user", value: "bob", url: process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3001" }]);
     await context.route("**/api/stripe/transactions/**/ship", (route) => route.fulfill({ json: { status: "shipped" } }));
     await context.route("**/api/stripe/transactions/**/refund", (route) => route.fulfill({ json: { status: "refunded" } }));
     const page = await context.newPage();
@@ -34,7 +34,7 @@ test.describe("money actions", () => {
 
   test("seller confirms a local pickup handoff without tracking", async ({ browser }) => {
     const context = await browser.newContext();
-    await context.addCookies([{ name: "ffm-e2e-user", value: "bob", url: "http://127.0.0.1:3001" }]);
+    await context.addCookies([{ name: "ffm-e2e-user", value: "bob", url: process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3001" }]);
     await context.route("**/api/stripe/transactions/**/handoff", (route) => route.fulfill({ json: { status: "shipped", fulfillmentMethod: "pickup" } }));
     const page = await context.newPage();
     await page.goto("/dashboard/sales");
@@ -48,7 +48,7 @@ test.describe("money actions", () => {
 
   test("buyer confirms pickup and can submit dispute evidence", async ({ browser }) => {
     const context = await browser.newContext();
-    await context.addCookies([{ name: "ffm-e2e-user", value: "alice", url: "http://127.0.0.1:3001" }]);
+    await context.addCookies([{ name: "ffm-e2e-user", value: "alice", url: process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3001" }]);
     await context.route("**/api/stripe/transactions/**/delivered", (route) => route.fulfill({ json: { status: "delivered" } }));
     await context.route("**/api/disputes/**/evidence", (route) => route.fulfill({ json: { status: "saved", ids: ["ev1"] } }));
     const page = await context.newPage();

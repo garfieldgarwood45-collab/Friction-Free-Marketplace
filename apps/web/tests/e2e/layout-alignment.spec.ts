@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openPath } from "./navigation";
 
 const publicPages = ["/", "/browse", "/categories", "/pricing", "/safety", "/contact"];
 
@@ -11,7 +12,7 @@ for (const viewport of [
 
     for (const path of publicPages) {
       test(`${path} has no page-level horizontal overflow`, async ({ page }) => {
-        await page.goto(path);
+        await openPath(page, path);
         const dimensions = await page.evaluate(() => ({
           viewport: document.documentElement.clientWidth,
           page: document.documentElement.scrollWidth,

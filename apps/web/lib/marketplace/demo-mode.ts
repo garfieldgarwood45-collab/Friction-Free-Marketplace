@@ -3,6 +3,7 @@ export function isDemoMarketplaceDataEnabled(
     NODE_ENV?: string;
     MARKETPLACE_DEMO_MODE?: string;
     SUPABASE_SERVICE_ROLE_KEY?: string;
+    SUPABASE_SECRET_KEY?: string;
     NEXT_PUBLIC_SUPABASE_URL?: string;
   } = process.env,
 ) {
@@ -13,7 +14,7 @@ export function isDemoMarketplaceDataEnabled(
 
 export function isLiveDatabaseConfigured(input: NodeJS.ProcessEnv = process.env) {
   const url = input.NEXT_PUBLIC_SUPABASE_URL?.trim() ?? "";
-  const key = input.SUPABASE_SERVICE_ROLE_KEY?.trim() ?? "";
+  const key = input.SUPABASE_SERVICE_ROLE_KEY?.trim() || input.SUPABASE_SECRET_KEY?.trim() || "";
   if (!url || !key) return false;
   return !/placeholder|example\.com|local-dev-inert/i.test(`${url} ${key}`);
 }

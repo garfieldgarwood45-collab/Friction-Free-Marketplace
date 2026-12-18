@@ -12,6 +12,7 @@ import { isLiveDatabaseConfigured } from "@/lib/marketplace/demo-mode";
 import { publicEnv } from "@/lib/env";
 import { countOpenOrders, openOrdersDeletionMessage } from "@/lib/account/deletion";
 import { authSchema, memberDisplayName, profileSettingsSchema, signupSchema } from "@/lib/validations/auth";
+import { checkOAuthProviderStatus, getRequestAuthOrigin, getRuntimeSupabasePublicConfig } from "@/lib/auth/oauth-providers";
 
 export type AuthActionState = {
   status: "idle" | "error" | "success";
@@ -90,7 +91,8 @@ export async function signupAction(_previousState: AuthActionState, formData: Fo
   }
 
   const supabase = await createClient();
-  const redirectTo = new URL(`/auth/callback?next=${encodeURIComponent(next)}`, publicEnv.NEXT_PUBLIC_APP_URL).toString();
+  const origin = getRequestAuthOrigin({ headers: await headers() });
+  const redirectTo = new URL(`/auth/callback?next=${encodeURIComponent(next)}`, origin).toString();
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
@@ -148,11 +150,20 @@ export async function oauthSignInAction(formData: FormData) {
     redirect(`/login?next=${encodeURIComponent(next)}&authError=${encodeURIComponent(notConnected)}`);
   }
 
+  const { url, anonKey } = getRuntimeSupabasePublicConfig();
+  if ((await checkOAuthProviderStatus(provider.data, url, anonKey)) === "disabled") {
+    redirect(`/login?next=${encodeURIComponent(next)}&authError=${encodeURIComponent(notConnected)}`);
+  }
+
   const supabase = await createClient();
-  const redirectTo = new URL(`/auth/callback?next=${encodeURIComponent(next)}`, publicEnv.NEXT_PUBLIC_APP_URL).toString();
+  const origin = getRequestAuthOrigin({ headers: await headers() });
+  const redirectTo = new URL(`/auth/callback?next=${encodeURIComponent(next)}`, origin).toString();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: provider.data,
-    options: { redirectTo }
+    options: {
+      redirectTo,
+      ...(provider.data === "google" ? { queryParams: { prompt: "select_account" } } : {})
+    }
   });
 
   if (error || !data.url) {
@@ -267,7 +278,8 @@ export async function requestPasswordResetAction(_previousState: AuthActionState
   }
 
   const supabase = await createClient();
-  const redirectTo = new URL("/auth/callback?next=/auth/update-password", publicEnv.NEXT_PUBLIC_APP_URL).toString();
+  const origin = getRequestAuthOrigin({ headers: await headers() });
+  const redirectTo = new URL("/auth/callback?next=/auth/update-password", origin).toString();
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data, { redirectTo });
   if (error) {
     return { status: "error", message: error.message };

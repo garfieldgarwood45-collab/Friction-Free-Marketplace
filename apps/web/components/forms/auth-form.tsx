@@ -1,12 +1,13 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
-import { devBypassAction, loginAction, oauthSignInAction, signupAction, type AuthActionState } from "@/app/auth/actions";
-import { Button } from "@/components/ui/button";
+import { devBypassAction, loginAction, signupAction, type AuthActionState } from "@/app/auth/actions";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { FormMessage } from "@/components/ui/form-message";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 
 const initialState: AuthActionState = { status: "idle", message: null };
 
@@ -37,6 +38,13 @@ function GoogleMark() {
 export function AuthForm({ mode, next, showDevBypass = false, oauthProviders = [] }: { mode: "login" | "signup"; next?: string; showDevBypass?: boolean; oauthProviders?: OAuthProvider[] }) {
   const action = mode === "login" ? loginAction : signupAction;
   const [state, formAction] = useActionState(action, initialState);
+  const [pendingProvider, setPendingProvider] = useState<OAuthProvider | null>(null);
+
+  function oauthHref(provider: OAuthProvider) {
+    const params = new URLSearchParams({ provider, from: mode });
+    if (next) params.set("next", next);
+    return `/auth/oauth?${params.toString()}`;
+  }
 
   return (
     <div className="grid gap-5">
@@ -55,16 +63,32 @@ export function AuthForm({ mode, next, showDevBypass = false, oauthProviders = [
       {oauthProviders.length ? (
         <>
           <div className="grid gap-3">
-            {oauthProviders.map((provider) => (
-              <form key={provider} action={oauthSignInAction}>
-                <input type="hidden" name="provider" value={provider} />
-                {next ? <input type="hidden" name="next" value={next} /> : null}
-                <Button className="w-full justify-center gap-3" type="submit" variant="outline">
+            {oauthProviders.map((provider) => {
+              const label = provider === "google" ? "Google" : "Apple";
+              const isStarting = pendingProvider === provider;
+              return (
+                <a
+                  key={provider}
+                  href={oauthHref(provider)}
+                  aria-busy={isStarting || undefined}
+                  onClick={(event) => {
+                    if (pendingProvider) {
+                      event.preventDefault();
+                      return;
+                    }
+                    setPendingProvider(provider);
+                  }}
+                  className={cn(
+                    buttonVariants({ variant: "outline" }),
+                    "w-full justify-center gap-3",
+                    pendingProvider ? "pointer-events-none opacity-65" : ""
+                  )}
+                >
                   {provider === "google" ? <GoogleMark /> : null}
-                  Continue with {provider === "google" ? "Google" : "Apple"}
-                </Button>
-              </form>
-            ))}
+                  {isStarting ? `Connecting to ${label}...` : `Continue with ${label}`}
+                </a>
+              );
+            })}
           </div>
           <div className="flex items-center gap-3 text-xs uppercase tracking-[0.18em] text-muted-foreground">
             <span className="h-px flex-1 bg-border" />

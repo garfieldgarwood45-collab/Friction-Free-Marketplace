@@ -33,7 +33,11 @@ const buildTimeServerEnv: ServerEnv = {
 };
 
 export function validateServerEnv(input: NodeJS.ProcessEnv = process.env): ServerEnv {
-  const result = serverEnvSchema.safeParse(input);
+  const result = serverEnvSchema.safeParse({
+    ...input,
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: input.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() || input.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim(),
+    SUPABASE_SERVICE_ROLE_KEY: input.SUPABASE_SERVICE_ROLE_KEY?.trim() || input.SUPABASE_SECRET_KEY?.trim()
+  });
   if (!result.success) {
     if (isNextBuildPhase(input)) {
       return buildTimeServerEnv;
@@ -52,6 +56,7 @@ export function validateServerEnv(input: NodeJS.ProcessEnv = process.env): Serve
     const appUrl = new URL(parsed.NEXT_PUBLIC_APP_URL);
     const localOrigin = ["localhost", "127.0.0.1"].includes(appUrl.hostname);
     if (appUrl.protocol !== "https:" && !localOrigin) invalid.push("NEXT_PUBLIC_APP_URL must use HTTPS.");
+    if (!parsed.RESEND_API_KEY) invalid.push("RESEND_API_KEY is required for production email delivery.");
     for (const [name, value] of Object.entries(parsed)) {
       if (typeof value === "string" && /placeholder|example\.com|your-/i.test(value)) {
         invalid.push(`${name} contains a placeholder value.`);

@@ -42,21 +42,23 @@ Use `garfieldgarwood45@gmail.com` as the Google OAuth consent-screen support ema
 1. Create a project in the new owner's Supabase organization (or transfer the existing project: **Organization settings → Projects → Transfer**; this keeps all data and users).
 2. If new: apply every file in `supabase/migrations` in filename order (`supabase link` then `supabase db push`), then `scripts/prod/reference-data.sql`. Never apply `database/migrations`.
 3. **Project settings → API**: copy `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
-4. **Authentication → URL configuration**: Site URL `https://www.frictionfree.co`; Redirect URLs `https://www.frictionfree.co/auth/callback` and `https://www.frictionfree.co/**`.
-5. Enable backups and point-in-time recovery before the first live charge.
+4. **Authentication → URL configuration**: Set Site URL to exactly `https://www.frictionfree.co` (never `localhost:3000` in production). Add Redirect URLs `https://www.frictionfree.co/auth/callback` and `https://www.frictionfree.co/**`, so the callback and its `/admin` return target are allowed. Keep local development on a separate Supabase project rather than allowing localhost redirects in production.
+5. **Authentication → SMTP settings**: configure custom SMTP for confirmation and password-reset emails. Supabase's built-in sender is limited to project team addresses and a low rate limit, so it is not suitable for production. Use a verified Resend sending domain (prefer a dedicated auth subdomain such as `auth.frictionfree.co`) and its SMTP credentials: host `smtp.resend.com`, port `465`, username `resend`, password = a Resend API key, sender address such as `no-reply@auth.frictionfree.co`. Do not paste the API key into this repository.
+6. Enable backups and point-in-time recovery before the first live charge.
 
 ## 3. Google sign-in
 
-The login and signup pages show a "Continue with Google" button when `NEXT_PUBLIC_OAUTH_PROVIDERS=google`. The flow is Supabase OAuth: Google → Supabase → `https://www.frictionfree.co/auth/callback`.
+The login and signup pages show a "Continue with Google" button when `NEXT_PUBLIC_OAUTH_PROVIDERS=google`. Before redirecting, the server checks Supabase Auth's `/auth/v1/settings` response to confirm `external.google` is `true`; if not, it returns a readable sign-in error instead of sending the user to Supabase's raw provider-disabled JSON. The flow is Supabase OAuth: Google → Supabase → `https://www.frictionfree.co/auth/callback`.
 
 1. In the new owner's [Google Cloud Console](https://console.cloud.google.com/), create a project (e.g. "Friction-Free Marketplace").
 2. **APIs & Services → OAuth consent screen**: External; app name "Friction-Free Marketplace"; user support email and developer contact email = `garfieldgarwood45@gmail.com`; authorized domain `frictionfree.co`; privacy policy `https://www.frictionfree.co/privacy`; terms `https://www.frictionfree.co/terms`; scopes `openid`, `email`, `profile`. Publish the app (move it out of *Testing*), or only listed test users can sign in.
 3. **Credentials → Create credentials → OAuth client ID** → *Web application*:
    - Authorized JavaScript origins: `https://www.frictionfree.co`
    - Authorized redirect URI: `https://<supabase-project-ref>.supabase.co/auth/v1/callback` (copy it from Supabase **Authentication → Providers → Google**)
-4. In Supabase **Authentication → Providers → Google**: enable it and paste the Client ID and Client Secret.
+4. In Supabase **Authentication → Providers → Google**: enable it and paste the Client ID and Client Secret. Verify that `https://<supabase-project-ref>.supabase.co/auth/v1/settings` reports `external.google: true` (send the project's public anon key as the `apikey` header).
 5. Set `NEXT_PUBLIC_OAUTH_PROVIDERS=google` in Railway (step 8) and as a GitHub variable (step 9). It is baked in at build time, so redeploy after changing it.
-6. Test: open `https://www.frictionfree.co/login`, choose Google, and confirm you land back signed in. The first Google sign-in also creates the account (signup).
+6. Test: open `https://www.frictionfree.co/login`, choose Google, and confirm you land back signed in. Google OAuth does not send a confirmation email; email confirmations and password resets use the custom SMTP settings from Supabase step 5.
+7. To enable the first owner for `/admin`, sign in with Google once, then run [`scripts/prod/bootstrap-first-admin.sql`](../scripts/prod/bootstrap-first-admin.sql) in the Supabase SQL Editor as the project owner. Replace its placeholder with the exact verified owner email first. This one-time script promotes only that existing Auth account to `super_admin`; new Google users remain ordinary members. Sign out and back in, then open `https://www.frictionfree.co/admin` and confirm the Admin overview loads. Keep the script and its use restricted to the project owner.
 
 Apple sign-in works the same way (`NEXT_PUBLIC_OAUTH_PROVIDERS=google,apple`) but needs an Apple Developer account and a Services ID.
 
@@ -68,8 +70,9 @@ Apple sign-in works the same way (`NEXT_PUBLIC_OAUTH_PROVIDERS=google,apple`) bu
 
 ## 5. Email (Resend)
 
-1. New owner's Resend account → **Domains → Add** `frictionfree.co` and add the DNS records it shows.
-2. `RESEND_API_KEY`, `RESEND_FROM_EMAIL` (e.g. `no-reply@frictionfree.co`), `SUPPORT_EMAIL` (e.g. `support@frictionfree.co`).
+1. In the owner's Resend account, add and verify the sending domain `frictionfree.co` for marketplace notifications; add a separate `auth.frictionfree.co` sending domain for Supabase Auth SMTP if it is not already verified. Publish the DNS records Resend provides.
+2. Set Railway `RESEND_API_KEY`, `RESEND_FROM_EMAIL` (e.g. `Friction-Free Marketplace <no-reply@frictionfree.co>`), and `SUPPORT_EMAIL` (the inbox that should receive contact-form messages, e.g. `support@frictionfree.co`). `SUPPORT_EMAIL` may be the same address as the account/inbox used to administer Resend; that is valid. It must be a real mailbox or forward to one so someone can read and reply to support messages.
+3. Contact form and marketplace notification mail both use the same Resend API path. Supabase confirmation and password-reset emails use the SMTP configuration in Supabase step 5, not `SUPPORT_EMAIL`. A Google OAuth sign-in does not send an email.
 
 ## 6. Optional services
 

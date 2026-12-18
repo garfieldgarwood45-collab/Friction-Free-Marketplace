@@ -1,10 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const send = vi.fn();
-vi.mock("resend", () => ({
-  Resend: class {
-    emails = { send: (...args: unknown[]) => send(...args) };
-  }
+vi.mock("@/lib/email/resend", () => ({
+  sendMarketplaceEmail: (...args: unknown[]) => send(...args)
 }));
 
 vi.mock("@/lib/env.server", () => ({

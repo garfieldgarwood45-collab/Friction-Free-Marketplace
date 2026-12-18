@@ -58,7 +58,7 @@ export async function evaluateReadiness(): Promise<ReadinessResult> {
     payments: { required: true, status: "error" },
     search: { required: false, status: "degraded" },
     ai: { required: false, status: "degraded" },
-    email: { required: false, status: "degraded" },
+    email: { required: true, status: "error" },
   };
 
   let env;
@@ -66,7 +66,7 @@ export async function evaluateReadiness(): Promise<ReadinessResult> {
     env = validateServerEnv();
     components.configuration.status = "ok";
     components.ai.status = env.OPENAI_API_KEY ? "ok" : "degraded";
-    components.email.status = env.RESEND_API_KEY ? "ok" : "degraded";
+    components.email.status = env.RESEND_API_KEY ? "ok" : "error";
   } catch {
     return { status: "not_ready", service: "friction-free-marketplace", release, components };
   }

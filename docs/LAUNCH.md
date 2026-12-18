@@ -35,6 +35,8 @@ Required for the live payment and mail path, even though the schema marks some o
 - `SCHEDULED_JOB_SECRET` or `CRON_SECRET` for notifications, offer expiry, reconcile, and auto-release
 - `SEARCH_SYNC_SECRET` or `CRON_SECRET` for `/api/search/sync`
 
+`RESEND_API_KEY` is enforced by production runtime validation and the readiness check. The readiness check confirms configuration is present; it does not verify Resend domain status or prove delivery to an inbox. Supabase Auth confirmation and reset emails use Supabase's separately configured custom SMTP settings, not the app's `SUPPORT_EMAIL` variable. Configure that SMTP path before expecting email/password signup or password reset to deliver. Google OAuth itself does not send an email. The Supabase built-in mailer is limited to authorized team addresses and low volume; use custom SMTP for production ([Supabase Auth SMTP guide](https://supabase.com/docs/guides/auth/auth-smtp)).
+
 Optional, with the behavior when unset:
 
 - `NEXT_PUBLIC_APP_NAME` defaults to Friction-Free Marketplace

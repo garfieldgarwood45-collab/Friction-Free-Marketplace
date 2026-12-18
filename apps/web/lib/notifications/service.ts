@@ -1,7 +1,6 @@
-import { Resend } from "resend";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { env } from "@/lib/env.server";
+import { sendMarketplaceEmail } from "@/lib/email/resend";
 import type { Database, Json } from "@/types/database";
 import { renderNotificationTemplate, type NotificationChannel, type NotificationTemplateInput, type NotificationTemplateKey, type NotificationTopic } from "@/lib/notifications/templates";
 
@@ -227,9 +226,7 @@ export async function dispatchOneEmailNotification(notification: NotificationRow
   }
 
   try {
-    const resend = new Resend(env.RESEND_API_KEY);
-    await resend.emails.send({
-      from: env.RESEND_FROM_EMAIL,
+    await sendMarketplaceEmail({
       to: recipient,
       subject: typeof payload.email_subject === "string" ? payload.email_subject : notification.title,
       text: typeof payload.email_text === "string" ? payload.email_text : `${notification.title}\n\n${notification.body ?? ""}`,

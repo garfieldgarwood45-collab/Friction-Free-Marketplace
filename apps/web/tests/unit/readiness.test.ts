@@ -16,6 +16,7 @@ vi.mock("@/lib/env.server", () => ({
     SUPABASE_SERVICE_ROLE_KEY: "service-role",
     STRIPE_SECRET_KEY: "sk_test_example",
     STRIPE_WEBHOOK_SECRET: "whsec_example",
+    RESEND_API_KEY: "re_test_example",
     SUPPORT_EMAIL: "support@market.example",
     POSTHOG_HOST: "https://app.posthog.com",
   }),

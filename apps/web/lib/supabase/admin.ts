@@ -11,7 +11,10 @@ function preferRuntime(value: string | undefined, fallback: string) {
 export function createAdminClient() {
   const env = validateServerEnv();
   const url = preferRuntime(process.env.NEXT_PUBLIC_SUPABASE_URL, publicEnv.NEXT_PUBLIC_SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL);
-  const key = preferRuntime(process.env.SUPABASE_SERVICE_ROLE_KEY, env.SUPABASE_SERVICE_ROLE_KEY);
+  const key = preferRuntime(
+    process.env.SUPABASE_SERVICE_ROLE_KEY,
+    preferRuntime(process.env.SUPABASE_SECRET_KEY, env.SUPABASE_SERVICE_ROLE_KEY)
+  );
   return createClient(url, key, {
     auth: { autoRefreshToken: false, persistSession: false }
   });

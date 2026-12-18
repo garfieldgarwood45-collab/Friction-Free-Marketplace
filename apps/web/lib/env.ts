@@ -14,7 +14,10 @@ const buildTimePublicEnv: PublicEnv = {
 };
 
 export function validatePublicEnv(input: NodeJS.ProcessEnv = process.env): PublicEnv {
-  const result = publicEnvSchema.safeParse(input);
+  const result = publicEnvSchema.safeParse({
+    ...input,
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: input.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() || input.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim()
+  });
   if (!result.success) {
     if (isNextBuildPhase(input)) {
       return buildTimePublicEnv;
@@ -34,7 +37,7 @@ export const publicEnv = validatePublicEnv({
   NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
   NEXT_PUBLIC_APP_NAME: process.env.NEXT_PUBLIC_APP_NAME,
   NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
-  NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim(),
   NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
   NEXT_PUBLIC_POSTHOG_KEY: process.env.NEXT_PUBLIC_POSTHOG_KEY,
   NEXT_PUBLIC_POSTHOG_HOST: process.env.NEXT_PUBLIC_POSTHOG_HOST

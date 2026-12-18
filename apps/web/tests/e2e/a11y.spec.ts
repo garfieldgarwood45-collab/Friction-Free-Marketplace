@@ -29,6 +29,16 @@ async function expectNoSeriousViolations(page: Page) {
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
       await page.waitForLoadState("domcontentloaded");
+      await page.evaluate(async () => {
+        const running = document.getAnimations().filter((animation) => {
+          const endTime = animation.effect?.getComputedTiming().endTime;
+          return animation.playState === "running" && Number.isFinite(endTime);
+        });
+        await Promise.race([
+          Promise.all(running.map((animation) => animation.finished.catch(() => undefined))),
+          new Promise((resolve) => setTimeout(resolve, 500))
+        ]);
+      });
       const results = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
         .options({ iframes: false })
@@ -67,7 +77,7 @@ test.describe("accessibility", () => {
     // One test walks every signed-in route, so it needs more than the 30s per-test default.
     test.setTimeout(signedInRoutes.length * 30_000);
     const context = await browser.newContext();
-    await context.addCookies([{ name: "ffm-e2e-user", value: "alice", url: "http://127.0.0.1:3001" }]);
+    await context.addCookies([{ name: "ffm-e2e-user", value: "alice", url: process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3001" }]);
     const page = await context.newPage();
     for (const route of signedInRoutes) {
       await openPath(page, route);

@@ -17,7 +17,13 @@ vi.mock("@supabase/ssr", () => ({
     from: () => ({
       select: () => ({
         eq: () => ({
-          maybeSingle: async () => ({ data: { role: "buyer", status: "active" }, error: null })
+          maybeSingle: async () => ({
+            data: {
+              role: process.env.FFM_TEST_USER_ROLE ?? "buyer",
+              status: process.env.FFM_TEST_USER_STATUS ?? "active"
+            },
+            error: null
+          })
         })
       })
     })
@@ -173,6 +179,18 @@ describe("middleware", () => {
 
     expect(response.headers.get("location")).toBe("https://marketplace.example/dashboard?adminDenied=1");
     expect(login.headers.get("location")).toBe("https://marketplace.example/dashboard?adminDenied=1");
+  });
+
+  it("returns an active admin from Google sign-in to the requested admin dashboard", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", supabaseUrl);
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", anonKey);
+    vi.stubEnv("FFM_TEST_USER_ROLE", "admin");
+    vi.stubEnv("FFM_TEST_USER_STATUS", "active");
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ id: "admin-1" }), { status: 200 })));
+
+    const response = await proxy(createRequest("/login?next=%2Fadmin"));
+
+    expect(response.headers.get("location")).toBe("https://marketplace.example/admin");
   });
 
   it("redirects protected routes to login when auth lookup fails", async () => {

@@ -3,11 +3,12 @@ import { env } from "@/lib/env.server";
 export type MarketplaceEmail = {
   to: string | string[];
   subject: string;
-  html: string;
+  html?: string;
   text?: string;
   from?: string;
+  replyTo?: string;
   tags?: Array<{ name: string; value: string }>;
-};
+} & ({ html: string } | { text: string });
 
 export async function sendMarketplaceEmail(email: MarketplaceEmail) {
   if (!env.RESEND_API_KEY) {
@@ -26,6 +27,7 @@ export async function sendMarketplaceEmail(email: MarketplaceEmail) {
       subject: email.subject,
       html: email.html,
       text: email.text,
+      reply_to: email.replyTo,
       tags: email.tags
     })
   });

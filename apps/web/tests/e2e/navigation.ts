@@ -36,7 +36,7 @@ export async function openPath(page: Page, path: string) {
       const message = error instanceof Error ? error.message : String(error);
       // Retry only transient navigation failures. A readiness timeout should fail
       // once; retrying it for 10s at a time burns the 30s test budget.
-      if (!/ERR_ABORTED|ERR_CONNECTION_RESET|frame was detached|interrupted/i.test(message) || attempt === 2) throw error;
+      if (!/ERR_ABORTED|ERR_CONNECTION_RESET|ERR_NETWORK_IO_SUSPENDED|frame was detached|interrupted/i.test(message) || attempt === 2) throw error;
       await page.waitForTimeout(400 * (attempt + 1));
     }
   }

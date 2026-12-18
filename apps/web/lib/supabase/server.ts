@@ -1,11 +1,13 @@
 import { cookies } from "next/headers";
+import type { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
-import { publicEnv } from "@/lib/env";
+import { getRuntimeSupabasePublicConfig } from "@/lib/auth/oauth-providers";
 
 export async function createClient() {
   const cookieStore = await cookies();
+  const { url, anonKey } = getRuntimeSupabasePublicConfig();
 
-  return createServerClient(publicEnv.NEXT_PUBLIC_SUPABASE_URL, publicEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
+  return createServerClient(url, anonKey, {
     cookies: {
       getAll() {
         return cookieStore.getAll();
@@ -20,4 +22,32 @@ export async function createClient() {
       }
     }
   });
+}
+
+export function createRouteHandlerClient(request: NextRequest) {
+  const { url, anonKey } = getRuntimeSupabasePublicConfig();
+  const cookiesToApply = new Map<string, { name: string; value: string; options?: Record<string, unknown> }>();
+
+  const supabase = createServerClient(url, anonKey, {
+    cookies: {
+      getAll() {
+        return request.cookies.getAll();
+      },
+      setAll(cookiesToSet: Array<{ name: string; value: string; options?: Record<string, unknown> }>) {
+        cookiesToSet.forEach(({ name, value, options }) => {
+          request.cookies.set(name, value);
+          cookiesToApply.set(name, { name, value, options });
+        });
+      }
+    }
+  });
+
+  function applyCookies(response: NextResponse) {
+    cookiesToApply.forEach(({ name, value, options }) => {
+      response.cookies.set(name, value, options);
+    });
+    return response;
+  }
+
+  return { supabase, applyCookies };
 }

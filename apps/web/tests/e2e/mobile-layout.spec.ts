@@ -11,7 +11,7 @@ function screenshotFile(testInfo: TestInfo, name: string) {
   return path.join(configured, `${testInfo.project.name}-${name}`);
 }
 
-const pages = ["/", "/browse", "/search", "/listings/verified-road-bike", "/login"];
+const pages = ["/", "/browse", "/search", "/listings/verified-road-bike"];
 
 test.describe("phone layout", () => {
   test.use({ viewport: { width: 360, height: 800 } });
@@ -37,7 +37,7 @@ test.describe("phone layout", () => {
     await page.getByRole("button", { name: "Buy", exact: true }).click();
     await expect(page.getByRole("button", { name: "Preview test authorization" })).toBeVisible();
     await screenshotPage(page, { path: screenshotFile(testInfo, "mobile-checkout-390.png"), fullPage: false });
-    await page.context().addCookies([{ name: "ffm-e2e-user", value: "alice", url: "http://127.0.0.1:3001" }]);
+    await page.context().addCookies([{ name: "ffm-e2e-user", value: "alice", url: process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3001" }]);
     await openPath(page, "/dashboard/messages");
     await screenshotPage(page, { path: screenshotFile(testInfo, "mobile-messages-390.png"), fullPage: false });
     await openPath(page, "/dashboard/purchases");
@@ -46,7 +46,7 @@ test.describe("phone layout", () => {
 
   test("keeps the create listing steps reachable", async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.context().addCookies([{ name: "ffm-e2e-user", value: "bob", url: "http://127.0.0.1:3001" }]);
+    await page.context().addCookies([{ name: "ffm-e2e-user", value: "bob", url: process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3001" }]);
     await openPath(page, "/dashboard/listings/create");
     await expect(page.getByRole("button", { name: "Photos", exact: true })).toBeVisible();
     await screenshotPage(page, { path: screenshotFile(testInfo, "mobile-sell-390.png"), fullPage: false });

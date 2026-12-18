@@ -1,9 +1,10 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { mkdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 const E2E_ADS_COOKIE = "ffm_e2e_ads";
 
-const shotDir = "/workspace/ffm-shots/r11";
+const shotDir = join(process.cwd(), "test-results", "ffm-shots", "r11");
 
 async function expectNoSeriousViolations(page: import("@playwright/test").Page) {
   const results = await new AxeBuilder({ page })
@@ -37,7 +38,7 @@ test.describe("sponsored placements", () => {
     await context.addCookies([{
       name: E2E_ADS_COOKIE,
       value: "home_top_banner",
-      url: testInfo.project.use.baseURL ?? "http://127.0.0.1:3001"
+      url: process.env.PLAYWRIGHT_BASE_URL ?? testInfo.project.use.baseURL ?? "http://127.0.0.1:3001"
     }]);
     await page.goto("/", { waitUntil: "domcontentloaded" });
     const slot = page.locator('[data-ad-slot="home_top_banner"]');
@@ -51,7 +52,7 @@ test.describe("sponsored placements", () => {
   });
 });
 
-const r12ShotDir = "/workspace/ffm-shots/r12";
+const r12ShotDir = join(process.cwd(), "test-results", "ffm-shots", "r12");
 const ALICE_ID = "11111111-1111-4111-8111-111111111111";
 // Playwright runs from apps/web (testDir is relative to it).
 const PNG = readFileSync("public/icon-1024.png");
@@ -70,7 +71,7 @@ test.describe("self-serve advertising", () => {
   });
 
   test("an advertiser fills the form, pays through stubbed Stripe Checkout, and sees My ads", async ({ page, context }, testInfo) => {
-    const baseURL = testInfo.project.use.baseURL ?? "http://127.0.0.1:3001";
+    const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? testInfo.project.use.baseURL ?? "http://127.0.0.1:3001";
     await context.addCookies([{ name: "ffm-e2e-user", value: "alice", url: baseURL }]);
     let checkoutBody: Record<string, unknown> | null = null;
     await context.route("**/api/uploads/advertiser-creative", (route) => route.fulfill({

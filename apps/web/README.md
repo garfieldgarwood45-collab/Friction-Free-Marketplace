@@ -28,8 +28,8 @@ Copy `apps/web/.env.example` to `apps/web/.env.local` before connecting the app 
 | Variable | Scope | Description |
 | --- | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | Client + server | Public Supabase project URL used by browser, server, and middleware Supabase clients. Must be a valid URL. |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Client + server | Public Supabase anonymous key used by browser and server session clients. |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server only | Supabase service-role key for privileged admin queries, AI audit writes, and back-office workflows. Never expose this to the browser. |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY`) | Client + server | Public Supabase key used by browser and server session clients. |
+| `SUPABASE_SECRET_KEY` (or legacy `SUPABASE_SERVICE_ROLE_KEY`) | Server only | Supabase secret key for privileged admin queries, AI audit writes, and back-office workflows. Never expose this to the browser. |
 | `STRIPE_SECRET_KEY` | Server only | Stripe secret key used by checkout, escrow/payment-intent, Connect, capture, release, refund, and dispute APIs. |
 | `STRIPE_WEBHOOK_SECRET` | Server only | Stripe webhook signing secret used to verify incoming Stripe webhook events. |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Client | Stripe publishable key used by browser checkout components and Stripe.js. |

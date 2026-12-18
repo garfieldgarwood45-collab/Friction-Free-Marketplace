@@ -11,7 +11,7 @@ test.describe("core marketplace flows", () => {
     await expect(page.getByLabel("Display name")).toHaveValue("Casey Buyer");
 
     const context = await browser.newContext();
-    await context.addCookies([{ name: "ffm-e2e-user", value: "alice", url: "http://127.0.0.1:3001" }]);
+    await context.addCookies([{ name: "ffm-e2e-user", value: "alice", url: process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3001" }]);
     const alice = await context.newPage();
     await alice.goto("/account/settings");
     await expect(alice.getByLabel("Display name")).toBeVisible();
@@ -21,7 +21,7 @@ test.describe("core marketplace flows", () => {
 
   test("create listing form accepts a draft", async ({ browser }) => {
     const context = await browser.newContext();
-    await context.addCookies([{ name: "ffm-e2e-user", value: "bob", url: "http://127.0.0.1:3001" }]);
+    await context.addCookies([{ name: "ffm-e2e-user", value: "bob", url: process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3001" }]);
     const page = await context.newPage();
     await openPath(page, "/dashboard/listings/create");
     // A click that lands before hydration is a no-op, so retry until the Details panel opens.
@@ -41,7 +41,7 @@ test.describe("core marketplace flows", () => {
 
   test("messages, offers, and orders stay empty for a new account", async ({ browser }) => {
     const context = await browser.newContext();
-    await context.addCookies([{ name: "ffm-e2e-user", value: "alice", url: "http://127.0.0.1:3001" }]);
+    await context.addCookies([{ name: "ffm-e2e-user", value: "alice", url: process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3001" }]);
     const page = await context.newPage();
     await openPath(page, "/dashboard/messages");
     await expect(page.getByText(/sign in to open conversations/i)).toHaveCount(0);
@@ -56,7 +56,7 @@ test.describe("core marketplace flows", () => {
 
   test("review and dispute forms report the mocked result", async ({ browser }) => {
     const context = await browser.newContext();
-    await context.addCookies([{ name: "ffm-e2e-user", value: "alice", url: "http://127.0.0.1:3001" }]);
+    await context.addCookies([{ name: "ffm-e2e-user", value: "alice", url: process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3001" }]);
     await context.route("**/api/reviews", (route) => route.fulfill({ json: { message: "Review saved for this order." } }));
     await context.route("**/api/stripe/transactions/**/dispute", (route) => route.fulfill({ json: { message: "Dispute opened. The order is marked disputed and no new charge was made." } }));
     const page = await context.newPage();

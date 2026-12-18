@@ -14,7 +14,9 @@ test.describe("protected flows", () => {
       await page.goto(path);
 
       await expect(page).toHaveURL(new RegExp(`/login\\?next=${encodeURIComponent(path).replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&")}`));
-      await expect(page.getByRole("heading", { name: /log in to your account/i })).toBeVisible();
+      await expect(page.getByRole("heading", {
+        name: label === "admin permissions" ? /sign in to the admin console/i : /log in to your account/i
+      })).toBeVisible();
     });
   }
 
@@ -22,5 +24,7 @@ test.describe("protected flows", () => {
     await page.goto("/admin/users");
 
     await expect(page).toHaveURL(/\/login\?next=%2Fadmin%2Fusers/);
+    await expect(page.getByRole("heading", { name: /sign in to the admin console/i })).toBeVisible();
+    await expect(page.getByText(/new marketplace accounts do not receive admin access/i)).toBeVisible();
   });
 });

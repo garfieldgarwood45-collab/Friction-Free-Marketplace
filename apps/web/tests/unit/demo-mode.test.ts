@@ -34,4 +34,11 @@ describe("marketplace demo-data policy", () => {
       SUPABASE_SERVICE_ROLE_KEY: "local-dev-inert",
     })).toBe(false);
   });
+
+  it("recognizes the Supabase secret key as server database configuration", () => {
+    expect(isLiveDatabaseConfigured({
+      NEXT_PUBLIC_SUPABASE_URL: "https://project.supabase.co",
+      SUPABASE_SECRET_KEY: "sb_secret_test"
+    } as NodeJS.ProcessEnv)).toBe(true);
+  });
 });
