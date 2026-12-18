@@ -1,5 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const playwrightBaseURL = new URL(process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3101").origin;
+const playwrightBase = new URL(playwrightBaseURL);
+process.env.PLAYWRIGHT_BASE_URL ??= playwrightBaseURL;
+
 // chrome-headless-shell hangs on accessibility queries and axe evaluate in this environment.
 process.env.PLAYWRIGHT_CHROMIUM_USE_HEADLESS_SHELL ??= "0";
 
@@ -14,9 +18,9 @@ export default defineConfig({
   testDir: "tests/e2e",
   timeout: 30_000,
   retries: process.env.CI ? 2 : 0,
-  workers: Number(process.env.PLAYWRIGHT_WORKERS ?? 2),
+  workers: Number(process.env.PLAYWRIGHT_WORKERS ?? 1),
   use: {
-    baseURL: process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3001",
+    baseURL: playwrightBaseURL,
     trace: "on-first-retry",
     serviceWorkers: "block",
     // The dev server compiles routes on first hit and the inert test env waits on unreachable services, so allow more time there.
@@ -26,10 +30,11 @@ export default defineConfig({
     ? undefined
     : {
         command: process.env.PLAYWRIGHT_USE_PROD === "true" ? "bash scripts/start-playwright-prod.sh" : "npm run dev",
-        url: "http://127.0.0.1:3001",
-        reuseExistingServer: !process.env.CI && process.env.PLAYWRIGHT_USE_PROD !== "true",
+        url: playwrightBaseURL,
+        reuseExistingServer: process.env.PLAYWRIGHT_REUSE_SERVER === "1" && !process.env.CI && process.env.PLAYWRIGHT_USE_PROD !== "true",
         env: {
-          NEXT_PUBLIC_APP_URL: "http://127.0.0.1:3001",
+          ...process.env,
+          NEXT_PUBLIC_APP_URL: playwrightBaseURL,
           NEXT_PUBLIC_APP_NAME: "Friction-Free Marketplace",
           NEXT_PUBLIC_SUPABASE_URL: "https://local-dev-inert.supabase.co",
           NEXT_PUBLIC_SUPABASE_ANON_KEY: "local-dev-inert",
@@ -47,13 +52,11 @@ export default defineConfig({
           POSTHOG_KEY: "phc_local_dev_inert",
           POSTHOG_HOST: "https://app.posthog.com",
           NEXT_PUBLIC_POSTHOG_HOST: "https://app.posthog.com",
-          ...process.env,
           FFM_E2E_AUTH: "true",
           MARKETPLACE_DEMO_MODE: "true",
           NEXT_DIST_DIR: ".next-playwright",
-          NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL ?? "http://127.0.0.1:3001",
-          HOSTNAME: "127.0.0.1",
-          PORT: "3001"
+          HOSTNAME: playwrightBase.hostname,
+          PORT: playwrightBase.port || "3001"
         },
         timeout: 120_000
       },
